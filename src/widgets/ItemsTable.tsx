@@ -1,7 +1,7 @@
-import { ArrowRight, Clock, CheckCircle2, HelpCircle } from "lucide-react";
+import { ArrowRight, HelpCircle } from "lucide-react";
 import {
-  formatEta,
   formatMoney,
+  splitEta,
   type Item,
   type OrderSummary,
 } from "../entities/order";
@@ -28,13 +28,13 @@ export function ItemsTable({
         <thead>
           <tr>
             <th scope="col" className="col-request">
-              Запрос в заявке
+              В заявке
             </th>
             <th scope="col" className="col-offer">
               Предложение поставщика
             </th>
             <th scope="col" className="col-eta">
-              Срок отгрузки
+              Отгрузка
             </th>
             <th scope="col" className="col-num col-qty">
               Кол-во
@@ -50,9 +50,11 @@ export function ItemsTable({
         <tbody>
           {items.map((item) => {
             const isMatched = item.status === "matched";
+            const eta = splitEta(item.shippingEta);
             return (
               <tr
                 key={item.id}
+                id={`item-row-${item.id}`}
                 className={isMatched ? "item-row" : "item-row item-row--pending"}
               >
                 <td className="cell-request">
@@ -60,11 +62,7 @@ export function ItemsTable({
                     <span className="row-index">
                       {String(item.id).padStart(2, "0")}
                     </span>
-                    <div className="request-link__body">
-                      <span className="request-link__name">
-                        {item.clientName}
-                      </span>
-                    </div>
+                    <span className="request-link__name">{item.clientName}</span>
                     <ArrowRight
                       size={14}
                       aria-hidden="true"
@@ -79,15 +77,9 @@ export function ItemsTable({
                       <span className="offer-block__name">
                         {item.supplierName}
                       </span>
-                      <div className="offer-block__meta">
-                        <span className="status-tag status-tag--matched">
-                          <CheckCircle2 size={12} aria-hidden="true" />
-                          <span>Подобрано</span>
-                        </span>
-                        {item.supplierSku && (
-                          <span className="sku-chip">{item.supplierSku}</span>
-                        )}
-                      </div>
+                      {item.supplierSku && (
+                        <span className="sku-text">{item.supplierSku}</span>
+                      )}
                     </div>
                   ) : (
                     <div className="offer-block">
@@ -96,21 +88,23 @@ export function ItemsTable({
                         <span>Ожидает подбора</span>
                       </span>
                       <span className="offer-block__pending-note">
-                        Цена не определена · не включено в сумму счёта
+                        Без цены · не включено в итог
                       </span>
                     </div>
                   )}
                 </td>
 
                 <td className="cell-eta">
-                  <span
-                    className={`eta-text ${
-                      isMatched ? "" : "eta-text--pending"
+                  <div
+                    className={`eta-stack ${
+                      isMatched ? "" : "eta-stack--pending"
                     }`}
                   >
-                    <Clock size={13} aria-hidden="true" />
-                    <span>{formatEta(item.shippingEta)}</span>
-                  </span>
+                    <span className="eta-stack__window">{eta.window}</span>
+                    {eta.condition && (
+                      <span className="eta-stack__cond">{eta.condition}</span>
+                    )}
+                  </div>
                 </td>
 
                 <td className="cell-num">
@@ -129,7 +123,7 @@ export function ItemsTable({
                 >
                   <span
                     className={
-                      item.unitPriceKopecks === null ? "dash-value" : ""
+                      item.unitPriceKopecks === null ? "dash-value" : "num-value"
                     }
                   >
                     {formatMoney(item.unitPriceKopecks)}
@@ -146,7 +140,7 @@ export function ItemsTable({
                 >
                   <span
                     className={
-                      item.lineTotalKopecks === null ? "dash-value" : ""
+                      item.lineTotalKopecks === null ? "dash-value" : "num-value"
                     }
                   >
                     {formatMoney(item.lineTotalKopecks)}
@@ -161,15 +155,13 @@ export function ItemsTable({
             <td colSpan={4}>
               <div className="summary-row__text">
                 <strong>
-                  Итого по заявке ({summary.matched} из {totalCount} подобрано)
+                  Итого по заявке ({summary.matched} из {totalCount})
                 </strong>
                 <span>
                   {summary.pending > 0
-                    ? `Позиции без цены (${summary.pending}) не включены в итог`
-                    : "Все позиции включены в итог"}
-                  {isFiltered
-                    ? " · отображается итог всей заявки без учёта фильтров"
-                    : ""}
+                    ? `Без цены (${summary.pending}) не включено в сумму`
+                    : "Все позиции включены"}
+                  {isFiltered ? " · итог указан без учёта фильтров" : ""}
                 </span>
               </div>
             </td>

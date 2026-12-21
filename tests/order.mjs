@@ -8,6 +8,8 @@ import {
   formatEta,
   formatMoney,
   getShippingSummary,
+  parseStageFromSearch,
+  splitEta,
   stages,
   summarize,
   validateOrder,
@@ -45,9 +47,33 @@ test("invalid line sum throws validation error", () => {
   assert.throws(() => summarize([{ ...order.items[0], quantity: 2 }]));
 });
 
-test("all demo states are consistent and separate processing from payment", () => {
+test("URL stage parser defaults to matching and resolves all four stages", () => {
+  assert.equal(parseStageFromSearch(""), "matching");
+  assert.equal(parseStageFromSearch("?stage=received"), "received");
+  assert.equal(parseStageFromSearch("?stage=matching"), "matching");
+  assert.equal(parseStageFromSearch("?stage=approval"), "approval");
+  assert.equal(parseStageFromSearch("?stage=ready"), "ready");
+  assert.equal(parseStageFromSearch("?stage=APPROVAL"), "approval");
+  assert.equal(parseStageFromSearch("?stage=unknown"), "matching");
+});
+
+test("all four stages are consistent, separate payment, and contain no demo chrome copy", () => {
   assert.equal(DEFAULT_STAGE_ID, "matching");
   assert.equal(stages.length, 4);
+
+  for (const stage of stages) {
+    const combined = [
+      stage.label,
+      stage.title,
+      stage.description,
+      stage.nextStep,
+      stage.actionBadge,
+      stage.ownerLabel,
+      stage.paymentHint,
+      stage.totalChangeNote,
+    ].join(" ");
+    assert.doesNotMatch(combined, /демо/i);
+  }
 
   const received = buildOrderSnapshot(order, "received");
   assert.deepEqual(received.summary, { matched: 0, total: 0, pending: 10 });
@@ -67,7 +93,7 @@ test("all demo states are consistent and separate processing from payment", () =
   assert.equal(matching.stage.actionRequired, false);
   assert.equal(
     matching.shippingSummary,
-    "2–3 рабочих дня после оплаты; 5–7 рабочих дней после оплаты",
+    "2\u2060–\u20603 и 5\u2060–\u20607 раб.\u00A0дн. после оплаты",
   );
 
   const approval = buildOrderSnapshot(order, "approval");
@@ -78,7 +104,7 @@ test("all demo states are consistent and separate processing from payment", () =
   const ready = buildOrderSnapshot(order, "ready");
   assert.deepEqual(ready.summary, matching.summary);
   assert.equal(ready.stage.paymentStatus, "unpaid");
-  assert.equal(ready.stage.actionRequired, true);
+  assert.equal(ready.stage.actionRequired, false);
 });
 
 test("filters narrow list by status, request, offer and SKU without mutating total", () => {
@@ -114,7 +140,7 @@ test("filters narrow list by status, request, offer and SKU without mutating tot
   assert.equal(snapshot.summary.total, 13178600);
 });
 
-test("formatting helpers handle null values and ranges", () => {
+test("formatting helpers handle null values, ranges, and ETA split", () => {
   assert.equal(formatMoney(null), "—");
   assert.match(formatMoney(13178600), /131\s786\s₽/);
   assert.equal(formatEta(null), "Уточняется");
@@ -122,9 +148,13 @@ test("formatting helpers handle null values and ranges", () => {
     formatEta("2-3 рабочих дня после оплаты"),
     "2–3 рабочих дня после оплаты",
   );
+  assert.deepEqual(splitEta("2-3 рабочих дня после оплаты"), {
+    window: "2–3 рабочих дня",
+    condition: "после оплаты",
+  });
   assert.equal(
     getShippingSummary(order.items),
-    "2–3 рабочих дня после оплаты; 5–7 рабочих дней после оплаты",
+    "2\u2060–\u20603 и 5\u2060–\u20607 раб.\u00A0дн. после оплаты",
   );
 });
 

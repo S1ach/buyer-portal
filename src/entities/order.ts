@@ -90,6 +90,11 @@ export interface ItemsFilter {
   readonly status: ItemFilterStatus;
 }
 
+export interface FormattedEtaParts {
+  readonly window: string;
+  readonly condition: string | null;
+}
+
 export const DEFAULT_STAGE_ID: StageId = "matching";
 
 export const stages: readonly StageDefinition[] = [
@@ -100,61 +105,61 @@ export const stages: readonly StageDefinition[] = [
     shortLabel: "Принята",
     title: "Заявка принята в работу",
     description:
-      "Список из 10 позиций зарегистрирован. Менеджер проверяет номенклатуру и отправляет запросы поставщикам.",
+      "Список из 10 позиций получен. Менеджер проверяет номенклатуру и запрашивает цены у поставщиков.",
     nextStep:
-      "Ожидайте подбора предложений и расчёта цен. Когда появятся первые предложения, здесь сформируется предварительный счёт.",
+      "Ожидайте подбора предложений. Когда поступят цены, здесь появятся расчёт и предварительный счёт.",
     actionRequired: false,
     actionBadge: "Действий не требуется",
-    ownerLabel: "На стороне менеджера",
+    ownerLabel: "У менеджера",
     invoiceAvailable: false,
     paymentStatus: "not_issued",
     paymentLabel: "Счёт не выставлен",
     paymentHint:
-      "Оплата станет доступна после подбора позиций и формирования счёта.",
+      "Оплата отслеживается отдельно и станет доступна после формирования счёта.",
     totalChangeNote:
-      "Итоговая сумма появится после получения цен от поставщиков.",
+      "Предварительная сумма появится после получения цен от поставщиков.",
   },
   {
     id: "matching",
     stepNumber: 2,
     label: "Подбор позиций",
     shortLabel: "Подбор",
-    title: "Подобрано 9 из 10 позиций",
+    title: "Подбираем 10-ю позицию",
     description:
-      "По девяти позициям получены цены и сроки отгрузки. Десятая позиция («Тройник DN160/110 45°», 4 шт.) находится в подборе.",
+      "По 9 позициям готовы цены и сроки отгрузки. Осталось подобрать «Тройник DN160/110 45°» (4 шт.).",
     nextStep:
-      "Менеджер ищет поставщика на оставшийся тройник DN160/110 45°. Как только появится цена, расчёт и счёт обновятся.",
+      "Менеджер ищет поставщика на оставшуюся позицию и обновит расчёт, как только появится цена.",
     actionRequired: false,
     actionBadge: "Действий не требуется",
-    ownerLabel: "Менеджер подбирает 1 позицию",
+    ownerLabel: "У менеджера",
     invoiceAvailable: true,
     paymentStatus: "unpaid",
     paymentLabel: "Не оплачен",
     paymentHint:
-      "Этапы обработки и оплата ведутся раздельно. Скачивание PDF не означает оплату счёта.",
+      "Обработка заявки и оплата ведутся раздельно — скачивание PDF не означает оплату.",
     totalChangeNote:
-      "Десятая позиция без цены не включена в итог. После её подбора итоговая сумма может измениться.",
+      "10-я позиция без цены не включена в итог — после её подбора сумма может измениться.",
   },
   {
     id: "approval",
     stepNumber: 3,
     label: "Согласование",
     shortLabel: "Согласование",
-    title: "Требуется решение по составу поставки",
+    title: "Нужно решение по частичной отгрузке",
     description:
-      "Девять позиций готовы к заказу на сумму 131 786 ₽, а по десятой («Тройник DN160/110 45°») цена ещё уточняется.",
+      "9 позиций готовы к заказу, а цена по «Тройнику DN160/110 45°» ещё уточняется.",
     nextStep:
-      "Сообщите менеджеру, оформлять ли частичную отгрузку по 9 подобранным позициям сейчас или дождаться предложения по тройнику.",
+      "Сообщите менеджеру: оформить отгрузку по 9 подобранным позициям сейчас или дождаться 10-й позиции.",
     actionRequired: true,
-    actionBadge: "Требуется ваше действие",
-    ownerLabel: "Ожидается ваш ответ менеджеру",
+    actionBadge: "Нужно ваше решение",
+    ownerLabel: "Ждём ваш ответ",
     invoiceAvailable: true,
     paymentStatus: "unpaid",
     paymentLabel: "Не оплачен",
     paymentHint:
-      "Состав предварительного счёта зафиксирован по 9 позициям. Документ остаётся неоплаченным до проведения платежа.",
+      "Обработка заявки и оплата ведутся раздельно — счёт остаётся неоплаченным.",
     totalChangeNote:
-      "Тройник DN160/110 45° (4 шт.) не входит в текущую сумму 131 786 ₽. Если решите ждать, итог изменится после добавления его цены.",
+      "10-я позиция без цены не входит в 131 786 ₽. Если решите ждать, итог изменится.",
   },
   {
     id: "ready",
@@ -163,21 +168,32 @@ export const stages: readonly StageDefinition[] = [
     shortLabel: "К оплате",
     title: "Состав из 9 позиций подтверждён",
     description:
-      "Согласована отгрузка 9 подобранных позиций. Позиция без цены («Тройник DN160/110 45°») исключена из текущего счёта.",
+      "В поставку вошли 9 подобранных позиций. «Тройник DN160/110 45°» без цены в этот счёт не включён.",
     nextStep:
-      "Передайте счёт в бухгалтерию и проведите оплату. Сроки отгрузки (2–3 и 5–7 рабочих дней) начнутся после поступления средств.",
-    actionRequired: true,
-    actionBadge: "Требуется оплата",
-    ownerLabel: "Ожидается оплата по счёту",
+      "Состав зафиксирован, счёт доступен для скачивания. Сроки отгрузки (2–3 и 5–7 раб. дн.) отсчитываются после зачисления оплаты.",
+    actionRequired: false,
+    actionBadge: "Счёт сформирован",
+    ownerLabel: "Этап оплаты",
     invoiceAvailable: true,
     paymentStatus: "unpaid",
     paymentLabel: "Не оплачен",
     paymentHint:
-      "Обработка заявки завершена, но статус оплаты меняется отдельно — только после подтверждения платежа.",
+      "Обработка завершена, но статус оплаты меняется отдельно после зачисления средств.",
     totalChangeNote:
-      "Сумма 131 786 ₽ относится только к 9 подобранным позициям. Десятая позиция без цены не включена и при дозаказе будет рассчитана отдельно.",
+      "Сумма 131 786 ₽ рассчитана только по 9 позициям; 10-я позиция без цены не включена.",
   },
 ];
+
+const STAGE_IDS = new Set<string>(stages.map((stage) => stage.id));
+
+export function parseStageFromSearch(search: string): StageId {
+  const params = new URLSearchParams(search);
+  const raw = params.get("stage")?.trim().toLowerCase();
+  if (raw && STAGE_IDS.has(raw)) {
+    return raw as StageId;
+  }
+  return DEFAULT_STAGE_ID;
+}
 
 const rubFormatter = new Intl.NumberFormat("ru-RU", {
   style: "currency",
@@ -198,6 +214,21 @@ export function formatEta(eta: string | null): string {
     return "Уточняется";
   }
   return eta.replaceAll("-", "–");
+}
+
+export function splitEta(eta: string | null): FormattedEtaParts {
+  if (!eta) {
+    return { window: "Уточняется", condition: null };
+  }
+  const formatted = formatEta(eta);
+  const marker = " после оплаты";
+  if (formatted.endsWith(marker)) {
+    return {
+      window: formatted.slice(0, -marker.length),
+      condition: "после оплаты",
+    };
+  }
+  return { window: formatted, condition: null };
 }
 
 export function summarize(items: readonly Item[]): OrderSummary {
@@ -271,16 +302,35 @@ export function getStageById(stageId: StageId): {
 }
 
 export function getShippingSummary(items: readonly Item[]): string | null {
-  const uniqueEtas = new Set<string>();
+  const windows = new Set<string>();
+  let allAfterPayment = true;
+
   for (const item of items) {
     if (item.status === "matched" && item.shippingEta) {
-      uniqueEtas.add(formatEta(item.shippingEta));
+      const parts = splitEta(item.shippingEta);
+      windows.add(
+        parts.window
+          .replace(" рабочих дня", "")
+          .replace(" рабочих дней", ""),
+      );
+      if (parts.condition !== "после оплаты") {
+        allAfterPayment = false;
+      }
     }
   }
-  if (uniqueEtas.size === 0) {
+  if (windows.size === 0) {
     return null;
   }
-  return Array.from(uniqueEtas).join("; ");
+  const rangeText = Array.from(windows).join(" и ");
+  return allAfterPayment
+    ? `${rangeText.replaceAll("–", "\u2060–\u2060")} раб.\u00A0дн. после оплаты`
+    : Array.from(
+        new Set(
+          items
+            .filter((item) => item.status === "matched" && item.shippingEta)
+            .map((item) => formatEta(item.shippingEta)),
+        ),
+      ).join("; ");
 }
 
 export function buildOrderSnapshot(

@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { RotateCcw, Search, X } from "lucide-react";
 import {
   filterOrderItems,
@@ -12,12 +11,22 @@ import { ItemsCards } from "./ItemsCards";
 interface ItemsProps {
   readonly items: readonly Item[];
   readonly summary: OrderSummary;
+  readonly query: string;
+  readonly status: ItemFilterStatus;
+  readonly onQueryChange: (query: string) => void;
+  readonly onStatusChange: (status: ItemFilterStatus) => void;
+  readonly onResetFilters: () => void;
 }
 
-export function Items({ items, summary }: ItemsProps) {
-  const [query, setQuery] = useState("");
-  const [status, setStatus] = useState<ItemFilterStatus>("all");
-
+export function Items({
+  items,
+  summary,
+  query,
+  status,
+  onQueryChange,
+  onStatusChange,
+  onResetFilters,
+}: ItemsProps) {
   const filtered = filterOrderItems(items, { query, status });
   const isFiltered = query.trim().length > 0 || status !== "all";
 
@@ -28,13 +37,8 @@ export function Items({ items, summary }: ItemsProps) {
   }[] = [
     { id: "all", label: "Все", count: items.length },
     { id: "matched", label: "Подобраны", count: summary.matched },
-    { id: "pending", label: "Ожидают подбора", count: summary.pending },
+    { id: "pending", label: "Ожидают", count: summary.pending },
   ];
-
-  function resetFilters() {
-    setQuery("");
-    setStatus("all");
-  }
 
   return (
     <section className="items-section" aria-labelledby="items-heading">
@@ -43,38 +47,41 @@ export function Items({ items, summary }: ItemsProps) {
           <h2 id="items-heading" className="items-header__title">
             Состав заявки
           </h2>
-          <span className="items-header__count" aria-live="polite">
+          <span
+            className={isFiltered ? "items-header__count" : "sr-only"}
+            aria-live="polite"
+          >
             Показано {filtered.length} из {items.length}
           </span>
         </div>
         <p className="items-header__hint">
-          Фильтры меняют только отображение списка и не влияют на сумму счёта.
+          Фильтры не меняют итоговую сумму счёта
         </p>
       </div>
 
       <div className="items-toolbar">
         <label className="search-field">
           <Search
-            size={16}
+            size={15}
             aria-hidden="true"
             className="search-field__icon"
           />
           <input
             type="search"
             className="search-field__input"
-            aria-label="Поиск по наименованию, предложению или артикулу"
+            aria-label="Поиск по названию, предложению или артикулу"
             placeholder="Поиск по названию или артикулу"
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => onQueryChange(event.target.value)}
           />
           {query && (
             <button
               type="button"
               className="search-field__clear"
               aria-label="Очистить поиск"
-              onClick={() => setQuery("")}
+              onClick={() => onQueryChange("")}
             >
-              <X size={14} aria-hidden="true" />
+              <X size={13} aria-hidden="true" />
             </button>
           )}
         </label>
@@ -90,7 +97,7 @@ export function Items({ items, summary }: ItemsProps) {
               type="button"
               className="filter-pill"
               aria-pressed={status === option.id}
-              onClick={() => setStatus(option.id)}
+              onClick={() => onStatusChange(option.id)}
             >
               <span>{option.label}</span>
               <span className="filter-pill__count">{option.count}</span>
@@ -102,9 +109,9 @@ export function Items({ items, summary }: ItemsProps) {
           <button
             type="button"
             className="btn-secondary btn-reset"
-            onClick={resetFilters}
+            onClick={onResetFilters}
           >
-            <RotateCcw size={14} aria-hidden="true" />
+            <RotateCcw size={13} aria-hidden="true" />
             <span>Сбросить</span>
           </button>
         )}
@@ -127,15 +134,14 @@ export function Items({ items, summary }: ItemsProps) {
         </>
       ) : (
         <div className="empty-state" role="status">
-          <p className="empty-state__title">По текущим условиям позиций нет</p>
+          <p className="empty-state__title">Ничего не найдено</p>
           <p className="empty-state__text">
-            Попробуйте изменить поисковый запрос или переключить фильтр
-            статуса.
+            Попробуйте изменить запрос или сбросить фильтр.
           </p>
           <button
             type="button"
             className="btn-secondary"
-            onClick={resetFilters}
+            onClick={onResetFilters}
           >
             <RotateCcw size={14} aria-hidden="true" />
             <span>Сбросить фильтры</span>

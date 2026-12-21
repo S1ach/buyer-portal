@@ -1,10 +1,4 @@
-import {
-  Download,
-  FileText,
-  Info,
-  Truck,
-  Wallet,
-} from "lucide-react";
+import { Download, FileText } from "lucide-react";
 import {
   formatMoney,
   type InvoiceInfo,
@@ -31,8 +25,7 @@ export function InvoiceCard({
     <aside className="invoice-card" aria-labelledby="invoice-heading">
       <div className="invoice-card__top">
         <span className="invoice-card__eyebrow">
-          <Wallet size={14} aria-hidden="true" />
-          <span>Оплата и счёт</span>
+          {stage.invoiceAvailable ? `Счёт ${invoice.number}` : "Оплата и счёт"}
         </span>
         <span
           className={`payment-pill ${
@@ -47,31 +40,22 @@ export function InvoiceCard({
 
       {stage.invoiceAvailable ? (
         <>
-          <div className="invoice-card__doc-meta">
-            <h2 id="invoice-heading" className="invoice-card__number">
-              Счёт {invoice.number}
-            </h2>
-            <span className="invoice-card__scope">
-              За {summary.matched} из {totalCount} подобранных позиций
-            </span>
-          </div>
-
           <div className="invoice-card__amount-block">
+            <h2 id="invoice-heading" className="sr-only">
+              Счёт {invoice.number}, статус оплаты: {stage.paymentLabel}
+            </h2>
             <span className="invoice-card__amount">
               {formatMoney(summary.total)}
             </span>
-            {shippingSummary && (
-              <p className="invoice-card__shipping">
-                <Truck size={14} aria-hidden="true" />
-                <span>Отгрузка: {shippingSummary}</span>
-              </p>
-            )}
+            <p className="invoice-card__meta">
+              Предварительно за {summary.matched} из {totalCount} позиций
+              {shippingSummary ? ` · отгрузка ${shippingSummary}` : ""}
+            </p>
           </div>
 
-          <div className="invoice-card__notice" role="note">
-            <Info size={15} aria-hidden="true" className="invoice-card__notice-icon" />
-            <p>{stage.totalChangeNote}</p>
-          </div>
+          <p className="invoice-card__notice" role="note">
+            {stage.totalChangeNote}
+          </p>
 
           <a
             className="invoice-card__cta"
@@ -82,13 +66,17 @@ export function InvoiceCard({
             <span>Скачать счёт (PDF)</span>
           </a>
 
-          <p className="invoice-card__independence">{stage.paymentHint}</p>
+          <p className="invoice-card__warning">
+            Учебный счёт. Не оплачивайте
+          </p>
+
+          <p className="invoice-card__footnote">{stage.paymentHint}</p>
         </>
       ) : (
         <>
           <div className="invoice-card__empty">
             <span className="invoice-card__empty-icon" aria-hidden="true">
-              <FileText size={22} />
+              <FileText size={20} />
             </span>
             <h2 id="invoice-heading" className="invoice-card__empty-title">
               Счёт ещё не выставлен
@@ -96,14 +84,9 @@ export function InvoiceCard({
             <p className="invoice-card__empty-text">{stage.totalChangeNote}</p>
           </div>
 
-          <div className="invoice-card__notice" role="note">
-            <Info size={15} aria-hidden="true" className="invoice-card__notice-icon" />
-            <p>{stage.paymentHint}</p>
-          </div>
+          <p className="invoice-card__footnote">{stage.paymentHint}</p>
         </>
       )}
-
-      <p className="invoice-card__disclaimer">{invoice.note}</p>
     </aside>
   );
 }

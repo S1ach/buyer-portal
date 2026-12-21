@@ -1,56 +1,21 @@
-import { Layers, SlidersHorizontal } from "lucide-react";
-import { stages, type StageId } from "../entities/order";
-
-interface PortalHeaderProps {
-  readonly orderNumber: string;
-  readonly stageId: StageId;
-  readonly onStageChange: (stageId: StageId) => void;
-}
-
-export function PortalHeader({
-  orderNumber,
-  stageId,
-  onStageChange,
-}: PortalHeaderProps) {
+export function PortalHeader() {
   return (
     <header className="portal-header">
       <div className="portal-header__inner">
-        <div className="brand">
-          <span className="brand__mark" aria-hidden="true">
-            <Layers size={18} strokeWidth={2.2} />
-          </span>
-          <div className="brand__text">
-            <span className="brand__name">Снабжение</span>
-            <span className="brand__sub">
-              Кабинет покупателя · №{orderNumber}
-            </span>
-          </div>
-        </div>
-
-        <nav className="demo-switcher" aria-label="Переключатель демо-состояний">
-          <span className="demo-switcher__badge">Демо-стенд</span>
-          <label className="demo-switcher__control" htmlFor="demo-stage-select">
-            <SlidersHorizontal
-              size={14}
-              aria-hidden="true"
-              className="demo-switcher__icon"
-            />
-            <span className="demo-switcher__label">Состояние</span>
-            <select
-              id="demo-stage-select"
-              className="demo-switcher__select"
-              value={stageId}
-              onChange={(event) => onStageChange(event.target.value as StageId)}
-            >
-              {stages.map((stage) => (
-                <option key={stage.id} value={stage.id}>
-                  {stage.stepNumber}. {stage.shortLabel}
-                  {stage.id === "matching" ? " (по умолчанию)" : ""}
-                </option>
-              ))}
-            </select>
-          </label>
-        </nav>
+        <a
+          href="/"
+          className="brand"
+          aria-label="Снабжение — Кабинет покупателя"
+        >
+          <img
+            src="/brand/logo-full.png"
+            width={1537}
+            height={353}
+            alt="Снабжение — Кабинет покупателя"
+            className="brand__logo"
+            decoding="async"
+          />
+        </a>
       </div>
     </header>
   );

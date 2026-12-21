@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Building2, Check, ChevronDown, Copy } from "lucide-react";
+import { Check, ChevronDown, Copy } from "lucide-react";
 import type { Payer } from "../entities/order";
 
 interface PayerDetailsProps {
@@ -30,31 +30,26 @@ export function PayerDetails({ payer }: PayerDetailsProps) {
   }
 
   return (
-    <details className="payer-card">
-      <summary className="payer-card__summary">
-        <span className="payer-card__identity">
-          <span className="payer-card__icon" aria-hidden="true">
-            <Building2 size={16} />
+    <details className="payer-disclosure">
+      <summary className="payer-disclosure__summary">
+        <span className="payer-disclosure__main">
+          <span className="payer-disclosure__label">
+            Покупатель и плательщик:
           </span>
-          <span className="payer-card__summary-main">
-            <span className="payer-card__eyebrow">Плательщик</span>
-            <span className="payer-card__name">{payer.name}</span>
-          </span>
+          <span className="payer-disclosure__name">{payer.name}</span>
+          <span className="payer-disclosure__inn">ИНН {payer.inn}</span>
         </span>
-        <span className="payer-card__actions">
-          <span className="payer-card__meta">ИНН {payer.inn}</span>
-          <span className="payer-card__toggle">
-            <span>Реквизиты</span>
-            <ChevronDown
-              size={15}
-              aria-hidden="true"
-              className="payer-card__chevron"
-            />
-          </span>
+        <span className="payer-disclosure__toggle">
+          <span>Реквизиты</span>
+          <ChevronDown
+            size={15}
+            aria-hidden="true"
+            className="payer-disclosure__chevron"
+          />
         </span>
       </summary>
 
-      <div className="payer-card__body">
+      <div className="payer-disclosure__body">
         <dl className="payer-grid">
           <div className="payer-grid__item">
             <dt>Организация</dt>
@@ -71,16 +66,13 @@ export function PayerDetails({ payer }: PayerDetailsProps) {
             <dd>{payer.address}</dd>
           </div>
           <div className="payer-grid__item">
-            <dt>Электронная почта</dt>
+            <dt>Эл. почта</dt>
             <dd>{payer.email}</dd>
           </div>
         </dl>
 
-        <div className="payer-card__footer">
-          <p className="payer-card__note">
-            {payer.isFictional ? "Учебные данные · " : ""}
-            {payer.note}
-          </p>
+        <div className="payer-disclosure__footer">
+          <p className="payer-disclosure__note">{payer.note}</p>
           <button
             type="button"
             className="btn-secondary btn-compact"
@@ -94,7 +86,7 @@ export function PayerDetails({ payer }: PayerDetailsProps) {
             ) : (
               <>
                 <Copy size={14} aria-hidden="true" />
-                <span>Скопировать реквизиты</span>
+                <span>Скопировать</span>
               </>
             )}
           </button>

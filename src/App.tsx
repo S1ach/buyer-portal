@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import orderData from "./order.json";
 import {
   buildOrderSnapshot,
-  DEFAULT_STAGE_ID,
+  parseStageFromSearch,
+  type ItemFilterStatus,
   type StageId,
 } from "./entities/order";
 import { PortalHeader } from "./components/PortalHeader";
@@ -12,8 +13,35 @@ import { InvoiceCard } from "./components/InvoiceCard";
 import { Items } from "./widgets/Items";
 
 export function App() {
-  const [stageId, setStageId] = useState<StageId>(DEFAULT_STAGE_ID);
+  const [stageId, setStageId] = useState<StageId>(() =>
+    parseStageFromSearch(window.location.search),
+  );
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<ItemFilterStatus>("all");
+
+  useEffect(() => {
+    function handlePopState() {
+      setStageId(parseStageFromSearch(window.location.search));
+      setQuery("");
+      setStatusFilter("all");
+    }
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
   const snapshot = buildOrderSnapshot(orderData, stageId);
+
+  function handleResetFilters() {
+    setQuery("");
+    setStatusFilter("all");
+  }
+
+  function handleShowPending() {
+    setQuery("");
+    setStatusFilter("pending");
+    const target = document.getElementById("items-heading");
+    target?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   return (
     <div className="portal-shell">
@@ -21,34 +49,13 @@ export function App() {
         Перейти к составу заявки
       </a>
 
-      <PortalHeader
-        orderNumber={snapshot.orderNumber}
-        stageId={stageId}
-        onStageChange={setStageId}
-      />
+      <PortalHeader />
 
       <main id="main-content" className="portal-main">
         <section className="order-hero" aria-labelledby="order-title">
-          <div className="order-hero__top">
-            <div className="order-hero__heading">
-              <span className="eyebrow">Заявка на поставку</span>
-              <h1 id="order-title" className="order-hero__title">
-                Заявка №{snapshot.orderNumber}
-              </h1>
-            </div>
-
-            <div className="order-hero__badges" aria-label="Сводка статусов">
-              <span className="summary-chip summary-chip--stage">
-                <span className="summary-chip__label">Обработка</span>
-                <strong>{snapshot.stage.label}</strong>
-              </span>
-              <span className="summary-chip summary-chip--payment">
-                <span className="summary-chip__label">Оплата</span>
-                <strong>{snapshot.stage.paymentLabel}</strong>
-              </span>
-            </div>
-          </div>
-
+          <h1 id="order-title" className="order-hero__title">
+            Заявка №{snapshot.orderNumber}
+          </h1>
           <PayerDetails payer={snapshot.payer} />
         </section>
 
@@ -58,6 +65,7 @@ export function App() {
             stageIndex={snapshot.stageIndex}
             summary={snapshot.summary}
             items={snapshot.items}
+            onShowPending={handleShowPending}
           />
           <InvoiceCard
             stage={snapshot.stage}
@@ -69,21 +77,22 @@ export function App() {
         </div>
 
         <Items
-          key={stageId}
           items={snapshot.items}
           summary={snapshot.summary}
+          query={query}
+          status={statusFilter}
+          onQueryChange={setQuery}
+          onStatusChange={setStatusFilter}
+          onResetFilters={handleResetFilters}
         />
       </main>
 
       <footer className="portal-footer">
         <div className="portal-footer__inner">
-          <p>
-            Демонстрационный кабинет покупателя · статические данные без бэкенда
-            и платёжных операций.
-          </p>
-          <p className="portal-footer__meta">
+          <span>Снабжение · Кабинет покупателя</span>
+          <span>
             Заявка №{snapshot.orderNumber} · {snapshot.payer.name}
-          </p>
+          </span>
         </div>
       </footer>
     </div>

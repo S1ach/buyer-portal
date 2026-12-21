@@ -1,10 +1,4 @@
-import {
-  AlertCircle,
-  ArrowRight,
-  Check,
-  Clock,
-  ShieldCheck,
-} from "lucide-react";
+import { AlertCircle, ArrowRight, Check, Info } from "lucide-react";
 import {
   stages,
   type Item,
@@ -17,6 +11,7 @@ interface OrderStagesProps {
   readonly stageIndex: number;
   readonly summary: OrderSummary;
   readonly items: readonly Item[];
+  readonly onShowPending: () => void;
 }
 
 export function OrderStages({
@@ -24,6 +19,7 @@ export function OrderStages({
   stageIndex,
   summary,
   items,
+  onShowPending,
 }: OrderStagesProps) {
   const totalCount = items.length;
   const pendingItems = items.filter((item) => item.status === "pending");
@@ -37,24 +33,18 @@ export function OrderStages({
       aria-live="polite"
     >
       <div className="stage-card__top">
-        <div className="stage-card__eyebrow-group">
-          <span className="eyebrow">Этап обработки заявки</span>
-          <span className="stage-card__step-counter">
-            Шаг {stage.stepNumber} из {stages.length}
-          </span>
-        </div>
-
+        <span className="eyebrow">Обработка заявки</span>
         <span
           className={`action-pill ${
             stage.actionRequired
               ? "action-pill--required"
-              : "action-pill--waiting"
+              : "action-pill--neutral"
           }`}
         >
           {stage.actionRequired ? (
             <AlertCircle size={14} aria-hidden="true" />
           ) : (
-            <ShieldCheck size={14} aria-hidden="true" />
+            <Info size={14} aria-hidden="true" />
           )}
           <span>{stage.actionBadge}</span>
         </span>
@@ -78,7 +68,7 @@ export function OrderStages({
             >
               <span className="stepper__dot" aria-hidden="true">
                 {isCompleted ? (
-                  <Check size={13} strokeWidth={2.6} />
+                  <Check size={12} strokeWidth={2.8} />
                 ) : (
                   <span>{item.stepNumber}</span>
                 )}
@@ -102,23 +92,17 @@ export function OrderStages({
         }`}
       >
         <div className="next-step__header">
-          <span className="next-step__label">
-            <ArrowRight size={14} aria-hidden="true" />
-            <span>Следующий шаг</span>
-          </span>
-          <span className="next-step__owner">
-            <Clock size={13} aria-hidden="true" />
-            <span>{stage.ownerLabel}</span>
-          </span>
+          <span className="next-step__label">Следующий шаг</span>
+          <span className="next-step__owner">{stage.ownerLabel}</span>
         </div>
         <p className="next-step__text">{stage.nextStep}</p>
       </div>
 
       <div className="matching-progress">
         <div className="matching-progress__header">
-          <strong className="matching-progress__count">
-            Подобрано {summary.matched} из {totalCount} позиций
-          </strong>
+          <span className="matching-progress__count">
+            Подобрано <strong>{summary.matched} из {totalCount}</strong> позиций
+          </span>
           <span className="matching-progress__percent">{progressPercent}%</span>
         </div>
 
@@ -135,22 +119,30 @@ export function OrderStages({
           aria-label={`Подобрано ${summary.matched} из ${totalCount} позиций`}
         />
 
-        <p className="matching-progress__footnote">
+        <div className="matching-progress__footnote">
           {pendingItems.length === 1 ? (
             <>
-              Без цены и вне счёта:{" "}
-              <strong>{pendingItems[0].clientName}</strong> (
-              {pendingItems[0].quantity} {pendingItems[0].unit}).
+              <span>
+                Без цены: <strong>{pendingItems[0].clientName}</strong> (
+                {pendingItems[0].quantity} {pendingItems[0].unit})
+              </span>
+              <button
+                type="button"
+                className="link-action"
+                onClick={onShowPending}
+              >
+                <span>Показать в списке</span>
+                <ArrowRight size={13} aria-hidden="true" />
+              </button>
             </>
           ) : pendingItems.length > 1 ? (
-            <>
-              Ожидают подбора все {pendingItems.length} позиций заявки — цены
-              появятся после ответа поставщиков.
-            </>
+            <span>
+              Все {pendingItems.length} позиций ожидают расчёта от поставщиков.
+            </span>
           ) : (
-            <>Все позиции заявки обработаны.</>
+            <span>Все позиции обработаны.</span>
           )}
-        </p>
+        </div>
       </div>
     </section>
   );

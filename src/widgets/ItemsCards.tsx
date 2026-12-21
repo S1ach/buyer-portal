@@ -1,9 +1,4 @@
-import {
-  CheckCircle2,
-  Clock,
-  CornerDownRight,
-  HelpCircle,
-} from "lucide-react";
+import { Clock, CornerDownRight, HelpCircle } from "lucide-react";
 import {
   formatEta,
   formatMoney,
@@ -32,6 +27,7 @@ export function ItemsCards({
           return (
             <article
               key={item.id}
+              id={`item-card-${item.id}`}
               role="listitem"
               className={`item-card ${isMatched ? "" : "item-card--pending"}`}
             >
@@ -39,50 +35,45 @@ export function ItemsCards({
                 <span className="row-index">
                   #{String(item.id).padStart(2, "0")}
                 </span>
+                {!isMatched ? (
+                  <span className="status-tag status-tag--pending">
+                    <HelpCircle size={12} aria-hidden="true" />
+                    <span>Ожидает подбора</span>
+                  </span>
+                ) : (
+                  item.supplierSku && (
+                    <span className="sku-text">{item.supplierSku}</span>
+                  )
+                )}
                 <span
-                  className={`status-tag ${
-                    isMatched ? "status-tag--matched" : "status-tag--pending"
+                  className={`item-card__eta-inline ${
+                    isMatched ? "" : "item-card__eta-inline--pending"
                   }`}
                 >
-                  {isMatched ? (
-                    <CheckCircle2 size={12} aria-hidden="true" />
-                  ) : (
-                    <HelpCircle size={12} aria-hidden="true" />
-                  )}
-                  <span>{isMatched ? "Подобрано" : "Ожидает подбора"}</span>
+                  <Clock size={12} aria-hidden="true" />
+                  <span>{formatEta(item.shippingEta)}</span>
                 </span>
-                {item.supplierSku && (
-                  <span className="sku-chip">{item.supplierSku}</span>
-                )}
               </div>
 
               <div className="item-card__pair">
                 <div className="item-card__request">
-                  <span className="item-card__field-label">В вашей заявке</span>
+                  <span className="item-card__field-label">В заявке</span>
                   <p className="item-card__request-name">{item.clientName}</p>
                 </div>
 
                 <div className="item-card__offer">
                   <span className="item-card__field-label item-card__field-label--linked">
-                    <CornerDownRight size={13} aria-hidden="true" />
-                    <span>Предложение поставщика</span>
+                    <CornerDownRight size={12} aria-hidden="true" />
+                    <span>Предложение</span>
                   </span>
                   {isMatched && item.supplierName ? (
                     <p className="item-card__offer-name">{item.supplierName}</p>
                   ) : (
                     <p className="item-card__pending-note">
-                      Позиция в подборе: цена не определена и не включена в
-                      текущий счёт.
+                      В подборе — цена не определена и не включена в счёт.
                     </p>
                   )}
                 </div>
-              </div>
-
-              <div className="item-card__eta">
-                <Clock size={13} aria-hidden="true" />
-                <span>
-                  Срок отгрузки: <strong>{formatEta(item.shippingEta)}</strong>
-                </span>
               </div>
 
               <dl className="item-card__metrics">
@@ -121,12 +112,12 @@ export function ItemsCards({
       <div className="items-cards-summary">
         <div className="items-cards-summary__text">
           <strong>
-            Итого по заявке ({summary.matched} из {totalCount} подобрано)
+            Итого по заявке ({summary.matched} из {totalCount})
           </strong>
           <span>
             {summary.pending > 0
-              ? `Позиции без цены (${summary.pending}) не включены в итог`
-              : "Все позиции включены в итог"}
+              ? `Без цены (${summary.pending}) не включено в сумму`
+              : "Все позиции включены"}
             {isFiltered ? " · без учёта фильтров" : ""}
           </span>
         </div>
