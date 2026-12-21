@@ -1,6 +1,6 @@
 import { SlidersHorizontal } from "lucide-react";
 import { stages, type StageId } from "../entities/order";
-import { BrandMark } from "./BrandMark";
+import { BrandLogotype } from "./BrandMark";
 
 interface PortalHeaderProps {
   readonly orderNumber: string;
@@ -17,11 +17,11 @@ export function PortalHeader({
     <header className="portal-header">
       <div className="portal-header__inner">
         <div className="brand">
-          <span className="brand__mark" aria-hidden="true">
-            <BrandMark size={34} />
-          </span>
           <div className="brand__text">
-            <span className="brand__name">Снабжение</span>
+            <span className="brand__name">
+              <BrandLogotype height={23} className="brand__logotype" />
+              <span className="sr-only">Снабжение</span>
+            </span>
             <span className="brand__sub">
               Кабинет покупателя · №{orderNumber}
             </span>
