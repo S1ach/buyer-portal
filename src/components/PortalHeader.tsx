@@ -1,5 +1,6 @@
-import { Layers, SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal } from "lucide-react";
 import { stages, type StageId } from "../entities/order";
+import { BrandMark } from "./BrandMark";
 
 interface PortalHeaderProps {
   readonly orderNumber: string;
@@ -17,7 +18,7 @@ export function PortalHeader({
       <div className="portal-header__inner">
         <div className="brand">
           <span className="brand__mark" aria-hidden="true">
-            <Layers size={18} strokeWidth={2.2} />
+            <BrandMark size={34} />
           </span>
           <div className="brand__text">
             <span className="brand__name">Снабжение</span>
