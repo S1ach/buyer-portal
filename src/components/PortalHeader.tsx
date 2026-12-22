@@ -8,7 +8,7 @@ export function PortalHeader() {
           aria-label="Снабжение — Кабинет покупателя"
         >
           <img
-            src="/brand/logo-full.png"
+            src="./brand/logo-full.png"
             width={1537}
             height={353}
             alt="Снабжение — Кабинет покупателя"

@@ -75,7 +75,7 @@ export function InvoiceCard({
 
           <a
             className="invoice-card__cta"
-            href={invoice.url}
+            href={`.${invoice.url}`}
             download={invoice.filename}
           >
             <Download size={17} aria-hidden="true" />
