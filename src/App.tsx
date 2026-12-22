@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import orderData from "./order.json";
 import {
   buildOrderSnapshot,
   parseStageFromSearch,
+  type ApprovalDecision,
   type ItemFilterStatus,
   type StageId,
 } from "./entities/order";
@@ -16,31 +17,71 @@ export function App() {
   const [stageId, setStageId] = useState<StageId>(() =>
     parseStageFromSearch(window.location.search),
   );
+  const [approvalDecision, setApprovalDecision] =
+    useState<ApprovalDecision | null>(null);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<ItemFilterStatus>("all");
+  const [highlightedItemId, setHighlightedItemId] = useState<number | null>(
+    null,
+  );
+  const highlightTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     function handlePopState() {
       setStageId(parseStageFromSearch(window.location.search));
+      setApprovalDecision(null);
       setQuery("");
       setStatusFilter("all");
+      setHighlightedItemId(null);
     }
     window.addEventListener("popstate", handlePopState);
-    return () => window.removeEventListener("popstate", handlePopState);
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+      if (highlightTimerRef.current !== null) {
+        window.clearTimeout(highlightTimerRef.current);
+      }
+    };
   }, []);
 
-  const snapshot = buildOrderSnapshot(orderData, stageId);
+  const snapshot = buildOrderSnapshot(
+    orderData,
+    stageId,
+    stageId === "approval" ? approvalDecision : null,
+  );
 
   function handleResetFilters() {
     setQuery("");
     setStatusFilter("all");
+    setHighlightedItemId(null);
   }
 
   function handleShowPending() {
     setQuery("");
     setStatusFilter("pending");
+
+    const pendingItem = snapshot.items.find(
+      (item) => item.status === "pending",
+    );
+    if (pendingItem) {
+      setHighlightedItemId(pendingItem.id);
+      if (highlightTimerRef.current !== null) {
+        window.clearTimeout(highlightTimerRef.current);
+      }
+      highlightTimerRef.current = window.setTimeout(() => {
+        setHighlightedItemId(null);
+        highlightTimerRef.current = null;
+      }, 2000);
+    }
+
+    const prefersReducedMotion =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const target = document.getElementById("items-heading");
-    target?.scrollIntoView({ behavior: "smooth", block: "start" });
+    target?.scrollIntoView({
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+      block: "start",
+    });
+    target?.focus({ preventScroll: true });
   }
 
   return (
@@ -65,6 +106,9 @@ export function App() {
             stageIndex={snapshot.stageIndex}
             summary={snapshot.summary}
             items={snapshot.items}
+            approval={snapshot.approval}
+            onSelectApproval={setApprovalDecision}
+            onResetApproval={() => setApprovalDecision(null)}
             onShowPending={handleShowPending}
           />
           <InvoiceCard
@@ -79,8 +123,10 @@ export function App() {
         <Items
           items={snapshot.items}
           summary={snapshot.summary}
+          stage={snapshot.stage}
           query={query}
           status={statusFilter}
+          highlightedItemId={highlightedItemId}
           onQueryChange={setQuery}
           onStatusChange={setStatusFilter}
           onResetFilters={handleResetFilters}

@@ -1,16 +1,22 @@
-import { AlertCircle, ArrowRight, Check, Info } from "lucide-react";
+import { AlertCircle, ArrowRight, Check, CheckCircle2, Info } from "lucide-react";
 import {
   stages,
+  type ApprovalDecision,
+  type ApprovalStateView,
   type Item,
   type OrderSummary,
   type StageDefinition,
 } from "../entities/order";
+import { ApprovalDecisionPanel } from "./ApprovalDecisionPanel";
 
 interface OrderStagesProps {
   readonly stage: StageDefinition;
   readonly stageIndex: number;
   readonly summary: OrderSummary;
   readonly items: readonly Item[];
+  readonly approval: ApprovalStateView | null;
+  readonly onSelectApproval: (decision: ApprovalDecision) => void;
+  readonly onResetApproval: () => void;
   readonly onShowPending: () => void;
 }
 
@@ -19,30 +25,34 @@ export function OrderStages({
   stageIndex,
   summary,
   items,
+  approval,
+  onSelectApproval,
+  onResetApproval,
   onShowPending,
 }: OrderStagesProps) {
   const totalCount = items.length;
   const pendingItems = items.filter((item) => item.status === "pending");
   const progressPercent =
     totalCount > 0 ? Math.round((summary.matched / totalCount) * 100) : 0;
+  const isDecisionMade = approval !== null && approval.decision !== null;
 
   return (
-    <section
-      className="stage-card"
-      aria-labelledby="stage-heading"
-      aria-live="polite"
-    >
+    <section className="stage-card" aria-labelledby="stage-heading">
       <div className="stage-card__top">
         <span className="eyebrow">Обработка заявки</span>
         <span
           className={`action-pill ${
             stage.actionRequired
               ? "action-pill--required"
-              : "action-pill--neutral"
+              : isDecisionMade
+                ? "action-pill--chosen"
+                : "action-pill--neutral"
           }`}
         >
           {stage.actionRequired ? (
             <AlertCircle size={14} aria-hidden="true" />
+          ) : isDecisionMade ? (
+            <CheckCircle2 size={14} aria-hidden="true" />
           ) : (
             <Info size={14} aria-hidden="true" />
           )}
@@ -86,9 +96,21 @@ export function OrderStages({
         <p className="stage-card__description">{stage.description}</p>
       </div>
 
+      {approval && (
+        <ApprovalDecisionPanel
+          approval={approval}
+          onSelect={onSelectApproval}
+          onReset={onResetApproval}
+        />
+      )}
+
       <div
         className={`next-step ${
-          stage.actionRequired ? "next-step--action" : "next-step--passive"
+          stage.actionRequired
+            ? "next-step--action"
+            : isDecisionMade
+              ? "next-step--chosen"
+              : "next-step--passive"
         }`}
       >
         <div className="next-step__header">

@@ -5,6 +5,8 @@ export type ItemStatus = "matched" | "pending";
 export type PaymentStatus = "not_issued" | "unpaid";
 export type StageId = "received" | "matching" | "approval" | "ready";
 export type ItemFilterStatus = "all" | ItemStatus;
+export type ApprovalDecision = "approve_partial" | "wait_all";
+export type AmountStatus = "none" | "preliminary" | "fixed";
 
 export interface Payer {
   readonly name: string;
@@ -68,16 +70,37 @@ export interface StageDefinition {
   readonly actionBadge: string;
   readonly ownerLabel: string;
   readonly invoiceAvailable: boolean;
+  readonly invoiceEyebrow: string;
+  readonly amountStatus: AmountStatus;
+  readonly amountCaption: string | null;
   readonly paymentStatus: PaymentStatus;
   readonly paymentLabel: string;
   readonly paymentHint: string;
   readonly totalChangeNote: string;
+  readonly itemsTotalLabel: string;
+  readonly itemsTotalNote: string;
+}
+
+export interface ApprovalOption {
+  readonly id: ApprovalDecision;
+  readonly label: string;
+  readonly summary: string;
+  readonly consequences: readonly string[];
+}
+
+export interface ApprovalStateView {
+  readonly decision: ApprovalDecision | null;
+  readonly options: readonly ApprovalOption[];
+  readonly selectedOption: ApprovalOption | null;
+  readonly localNote: string;
+  readonly announcement: string;
 }
 
 export interface OrderSnapshot {
   readonly orderNumber: string;
   readonly stage: StageDefinition;
   readonly stageIndex: number;
+  readonly approval: ApprovalStateView | null;
   readonly items: readonly Item[];
   readonly summary: OrderSummary;
   readonly shippingSummary: string | null;
@@ -97,6 +120,32 @@ export interface FormattedEtaParts {
 
 export const DEFAULT_STAGE_ID: StageId = "matching";
 
+export const APPROVAL_OPTIONS: readonly ApprovalOption[] = [
+  {
+    id: "approve_partial",
+    label: "Согласовать 9 позиций",
+    summary:
+      "Зафиксировать 131 786 ₽ по 9 подобранным позициям. 10-я позиция без цены в этот счёт не войдёт.",
+    consequences: [
+      "Состав и сумма: зафиксированы 9 подобранных позиций на 131 786 ₽; «Тройник DN160/110 45°» (4 шт.) не включается в этот счёт.",
+      "Оплата и отгрузка: статус оплаты остаётся «Не оплачен»; сроки отгрузки (2–3 и 5–7 раб. дн.) отсчитываются отдельно после оплаты.",
+    ],
+  },
+  {
+    id: "wait_all",
+    label: "Дождаться 10-й",
+    summary:
+      "Отложить фиксацию состава до цены по 10-й позиции. Сумма 131 786 ₽ останется предварительной.",
+    consequences: [
+      "Состав и сумма: фиксация отложена до подбора «Тройника DN160/110 45°» (4 шт.); сумма 131 786 ₽ предварительная и изменится после появления цены.",
+      "Счёт и оплата: текущий PDF содержит только 9 позиций; оплачивать сейчас не нужно, статус оплаты остаётся «Не оплачен».",
+    ],
+  },
+];
+
+const APPROVAL_LOCAL_NOTE =
+  "Выбор сохраняется только локально в этом окне: ничего не отправляется менеджеру и не запускает оплату. Вариант можно переключить или сбросить в любой момент.";
+
 export const stages: readonly StageDefinition[] = [
   {
     id: "received",
@@ -112,12 +161,17 @@ export const stages: readonly StageDefinition[] = [
     actionBadge: "Действий не требуется",
     ownerLabel: "У менеджера",
     invoiceAvailable: false,
+    invoiceEyebrow: "Оплата и счёт",
+    amountStatus: "none",
+    amountCaption: null,
     paymentStatus: "not_issued",
     paymentLabel: "Счёт не выставлен",
     paymentHint:
-      "Оплата отслеживается отдельно и станет доступна после формирования счёта.",
+      "Обработка заявки и оплата ведутся раздельно — счёт появится после получения цен.",
     totalChangeNote:
       "Предварительная сумма появится после получения цен от поставщиков.",
+    itemsTotalLabel: "Итого по заявке (0 из 10)",
+    itemsTotalNote: "Все 10 позиций ожидают подбора",
   },
   {
     id: "matching",
@@ -133,12 +187,17 @@ export const stages: readonly StageDefinition[] = [
     actionBadge: "Действий не требуется",
     ownerLabel: "У менеджера",
     invoiceAvailable: true,
+    invoiceEyebrow: "Предварительный счёт",
+    amountStatus: "preliminary",
+    amountCaption: "Предварительно за 9 из 10 позиций",
     paymentStatus: "unpaid",
     paymentLabel: "Не оплачен",
     paymentHint:
       "Обработка заявки и оплата ведутся раздельно — скачивание PDF не означает оплату.",
     totalChangeNote:
       "10-я позиция без цены не включена в итог — после её подбора сумма может измениться.",
+    itemsTotalLabel: "Предварительный итог (9 из 10)",
+    itemsTotalNote: "Без цены (1) не включено в сумму",
   },
   {
     id: "approval",
@@ -147,19 +206,24 @@ export const stages: readonly StageDefinition[] = [
     shortLabel: "Согласование",
     title: "Нужно решение по частичной отгрузке",
     description:
-      "9 позиций готовы к заказу, а цена по «Тройнику DN160/110 45°» ещё уточняется.",
+      "По 9 позициям готовы цены и сроки отгрузки (131 786 ₽). По 10-й позиции «Тройник DN160/110 45°» (4 шт.) цена ещё уточняется.",
     nextStep:
-      "Сообщите менеджеру: оформить отгрузку по 9 подобранным позициям сейчас или дождаться 10-й позиции.",
+      "Выберите вариант выше: согласовать 9 подобранных позиций сейчас или дождаться 10-й позиции. Выбор действует локально на этой странице и не запускает оплату.",
     actionRequired: true,
     actionBadge: "Нужно ваше решение",
-    ownerLabel: "Ждём ваш ответ",
+    ownerLabel: "Ваш выбор",
     invoiceAvailable: true,
+    invoiceEyebrow: "Предварительный счёт",
+    amountStatus: "preliminary",
+    amountCaption: "Предварительно за 9 из 10 позиций",
     paymentStatus: "unpaid",
     paymentLabel: "Не оплачен",
     paymentHint:
-      "Обработка заявки и оплата ведутся раздельно — счёт остаётся неоплаченным.",
+      "Обработка заявки и оплата ведутся раздельно — выбор варианта не запускает оплату.",
     totalChangeNote:
-      "10-я позиция без цены не входит в 131 786 ₽. Если решите ждать, итог изменится.",
+      "Пока решение не выбрано, сумма 131 786 ₽ остаётся предварительной: 10-я позиция без цены не включена.",
+    itemsTotalLabel: "Предварительный итог (9 из 10)",
+    itemsTotalNote: "Без цены (1) не включено в сумму",
   },
   {
     id: "ready",
@@ -170,17 +234,22 @@ export const stages: readonly StageDefinition[] = [
     description:
       "В поставку вошли 9 подобранных позиций. «Тройник DN160/110 45°» без цены в этот счёт не включён.",
     nextStep:
-      "Состав зафиксирован, счёт доступен для скачивания. Сроки отгрузки (2–3 и 5–7 раб. дн.) отсчитываются после зачисления оплаты.",
+      "Состав из 9 позиций зафиксирован, счёт доступен для скачивания. Сроки отгрузки (2–3 и 5–7 раб. дн.) отсчитываются отдельно после зачисления оплаты.",
     actionRequired: false,
-    actionBadge: "Счёт сформирован",
-    ownerLabel: "Этап оплаты",
+    actionBadge: "Состав подтверждён",
+    ownerLabel: "Обработка завершена",
     invoiceAvailable: true,
+    invoiceEyebrow: "Счёт",
+    amountStatus: "fixed",
+    amountCaption: "Зафиксировано за 9 из 10 позиций",
     paymentStatus: "unpaid",
     paymentLabel: "Не оплачен",
     paymentHint:
-      "Обработка завершена, но статус оплаты меняется отдельно после зачисления средств.",
+      "Обработка состава завершена, но оплата отслеживается отдельно — статус «Не оплачен».",
     totalChangeNote:
-      "Сумма 131 786 ₽ рассчитана только по 9 позициям; 10-я позиция без цены не включена.",
+      "Сумма 131 786 ₽ зафиксирована только по 9 позициям; 10-я позиция без цены в счёт не включена.",
+    itemsTotalLabel: "Зафиксированный итог (9 из 10)",
+    itemsTotalNote: "10-я позиция без цены не включена в счёт",
   },
 ];
 
@@ -333,15 +402,106 @@ export function getShippingSummary(items: readonly Item[]): string | null {
       ).join("; ");
 }
 
+function resolveApprovalStage(
+  baseStage: StageDefinition,
+  decision: ApprovalDecision | null,
+): { stage: StageDefinition; approval: ApprovalStateView } {
+  const selectedOption =
+    APPROVAL_OPTIONS.find((option) => option.id === decision) ?? null;
+
+  if (decision === "approve_partial") {
+    return {
+      stage: {
+        ...baseStage,
+        title: "Выбрано: согласовать 9 позиций",
+        description:
+          "Состав ограничен 9 подобранными позициями на сумму 131 786 ₽. 10-я позиция «Тройник DN160/110 45°» (4 шт.) в эту поставку не включается.",
+        nextStep:
+          "Состав из 9 позиций отмечен локально, сумма 131 786 ₽ зафиксирована для этих позиций. Статус оплаты остаётся «Не оплачен» — выбор можно изменить выше.",
+        actionRequired: false,
+        actionBadge: "Выбрано: 9 позиций",
+        ownerLabel: "Выбор отмечен локально",
+        invoiceEyebrow: "Счёт по 9 позициям",
+        amountStatus: "fixed",
+        amountCaption: "Зафиксировано за 9 из 10 позиций",
+        paymentHint:
+          "Согласование состава и оплата ведутся раздельно — статус оплаты остаётся «Не оплачен».",
+        totalChangeNote:
+          "Сумма 131 786 ₽ зафиксирована по 9 позициям. 10-я позиция без цены исключена из этого счёта.",
+        itemsTotalLabel: "Зафиксированный итог (9 из 10)",
+        itemsTotalNote: "10-я позиция без цены не входит в этот счёт",
+      },
+      approval: {
+        decision,
+        options: APPROVAL_OPTIONS,
+        selectedOption,
+        localNote: APPROVAL_LOCAL_NOTE,
+        announcement:
+          "Выбрано локально: согласовать 9 позиций. Сумма 131 786 ₽ зафиксирована по 9 позициям, статус оплаты остаётся «Не оплачен».",
+      },
+    };
+  }
+
+  if (decision === "wait_all") {
+    return {
+      stage: {
+        ...baseStage,
+        title: "Выбрано: дождаться 10-й позиции",
+        description:
+          "Частичная отгрузка отложена до подбора цены по «Тройнику DN160/110 45°» (4 шт.). По 9 позициям цены уже подобраны.",
+        nextStep:
+          "Фиксация состава отложена локально до появления цены по 10-й позиции. После подбора сумма пересчитается; оплачивать сейчас не нужно, выбор можно изменить выше.",
+        actionRequired: false,
+        actionBadge: "Выбрано: ждём 10-ю",
+        ownerLabel: "Выбор отмечен локально",
+        invoiceEyebrow: "Предварительный счёт",
+        amountStatus: "preliminary",
+        amountCaption: "Предварительно за 9 из 10 позиций",
+        paymentHint:
+          "Обработка заявки и оплата ведутся раздельно — оплата не запускается, счёт остаётся неоплаченным.",
+        totalChangeNote:
+          "Сумма 131 786 ₽ остаётся предварительной по 9 позициям и пересчитается после подбора 10-й.",
+        itemsTotalLabel: "Предварительный итог (9 из 10)",
+        itemsTotalNote: "После подбора 10-й позиции сумма пересчитается",
+      },
+      approval: {
+        decision,
+        options: APPROVAL_OPTIONS,
+        selectedOption,
+        localNote: APPROVAL_LOCAL_NOTE,
+        announcement:
+          "Выбрано локально: дождаться 10-й позиции. Сумма 131 786 ₽ остаётся предварительной, статус оплаты — «Не оплачен».",
+      },
+    };
+  }
+
+  return {
+    stage: baseStage,
+    approval: {
+      decision: null,
+      options: APPROVAL_OPTIONS,
+      selectedOption: null,
+      localNote: APPROVAL_LOCAL_NOTE,
+      announcement: "",
+    },
+  };
+}
+
 export function buildOrderSnapshot(
   order: OrderData,
   stageId: StageId = DEFAULT_STAGE_ID,
+  approvalDecision: ApprovalDecision | null = null,
 ): OrderSnapshot {
   validateOrder(order);
-  const { stage, index } = getStageById(stageId);
+  const { stage: baseStage, index } = getStageById(stageId);
+
+  const resolved =
+    baseStage.id === "approval"
+      ? resolveApprovalStage(baseStage, approvalDecision)
+      : { stage: baseStage, approval: null };
 
   const items: readonly Item[] =
-    stage.id === "received"
+    resolved.stage.id === "received"
       ? order.items.map((item) => ({
           ...item,
           status: "pending",
@@ -357,8 +517,9 @@ export function buildOrderSnapshot(
 
   return {
     orderNumber: order.number,
-    stage,
+    stage: resolved.stage,
     stageIndex: index,
+    approval: resolved.approval,
     items,
     summary,
     shippingSummary: getShippingSummary(items),

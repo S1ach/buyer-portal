@@ -21,11 +21,16 @@ export function InvoiceCard({
   shippingSummary,
   invoice,
 }: InvoiceCardProps) {
+  const amountPrefix =
+    stage.amountStatus === "fixed" ? "Зафиксировано" : "Предварительно";
+
   return (
     <aside className="invoice-card" aria-labelledby="invoice-heading">
       <div className="invoice-card__top">
         <span className="invoice-card__eyebrow">
-          {stage.invoiceAvailable ? `Счёт ${invoice.number}` : "Оплата и счёт"}
+          {stage.invoiceAvailable
+            ? `${stage.invoiceEyebrow} ${invoice.number}`
+            : stage.invoiceEyebrow}
         </span>
         <span
           className={`payment-pill ${
@@ -42,13 +47,24 @@ export function InvoiceCard({
         <>
           <div className="invoice-card__amount-block">
             <h2 id="invoice-heading" className="sr-only">
-              Счёт {invoice.number}, статус оплаты: {stage.paymentLabel}
+              {stage.invoiceEyebrow} {invoice.number}, статус оплаты:{" "}
+              {stage.paymentLabel}
             </h2>
-            <span className="invoice-card__amount">
-              {formatMoney(summary.total)}
-            </span>
+            <div className="invoice-card__amount-row">
+              <span className="invoice-card__amount">
+                {formatMoney(summary.total)}
+              </span>
+              <span
+                className={`amount-status-tag amount-status-tag--${stage.amountStatus}`}
+              >
+                {stage.amountStatus === "fixed"
+                  ? "Сумма зафиксирована"
+                  : "Предварительная сумма"}
+              </span>
+            </div>
             <p className="invoice-card__meta">
-              Предварительно за {summary.matched} из {totalCount} позиций
+              {stage.amountCaption ??
+                `${amountPrefix} за ${summary.matched} из ${totalCount} позиций`}
               {shippingSummary ? ` · отгрузка ${shippingSummary}` : ""}
             </p>
           </div>

@@ -4,20 +4,23 @@ import {
   splitEta,
   type Item,
   type OrderSummary,
+  type StageDefinition,
 } from "../entities/order";
 
 interface ItemsTableProps {
   readonly items: readonly Item[];
   readonly summary: OrderSummary;
-  readonly totalCount: number;
+  readonly stage: StageDefinition;
   readonly isFiltered: boolean;
+  readonly highlightedItemId: number | null;
 }
 
 export function ItemsTable({
   items,
   summary,
-  totalCount,
+  stage,
   isFiltered,
+  highlightedItemId,
 }: ItemsTableProps) {
   return (
     <div className="items-table-wrap">
@@ -55,7 +58,9 @@ export function ItemsTable({
               <tr
                 key={item.id}
                 id={`item-row-${item.id}`}
-                className={isMatched ? "item-row" : "item-row item-row--pending"}
+                className={`item-row ${isMatched ? "" : "item-row--pending"} ${
+                  highlightedItemId === item.id ? "item-row--highlighted" : ""
+                }`}
               >
                 <td className="cell-request">
                   <div className="request-link">
@@ -154,13 +159,9 @@ export function ItemsTable({
           <tr className="summary-row">
             <td colSpan={4}>
               <div className="summary-row__text">
-                <strong>
-                  Итого по заявке ({summary.matched} из {totalCount})
-                </strong>
+                <strong>{stage.itemsTotalLabel}</strong>
                 <span>
-                  {summary.pending > 0
-                    ? `Без цены (${summary.pending}) не включено в сумму`
-                    : "Все позиции включены"}
+                  {stage.itemsTotalNote}
                   {isFiltered ? " · итог указан без учёта фильтров" : ""}
                 </span>
               </div>

@@ -1,9 +1,11 @@
+import { useRef } from "react";
 import { RotateCcw, Search, X } from "lucide-react";
 import {
   filterOrderItems,
   type Item,
   type ItemFilterStatus,
   type OrderSummary,
+  type StageDefinition,
 } from "../entities/order";
 import { ItemsTable } from "./ItemsTable";
 import { ItemsCards } from "./ItemsCards";
@@ -11,8 +13,10 @@ import { ItemsCards } from "./ItemsCards";
 interface ItemsProps {
   readonly items: readonly Item[];
   readonly summary: OrderSummary;
+  readonly stage: StageDefinition;
   readonly query: string;
   readonly status: ItemFilterStatus;
+  readonly highlightedItemId: number | null;
   readonly onQueryChange: (query: string) => void;
   readonly onStatusChange: (status: ItemFilterStatus) => void;
   readonly onResetFilters: () => void;
@@ -21,12 +25,15 @@ interface ItemsProps {
 export function Items({
   items,
   summary,
+  stage,
   query,
   status,
+  highlightedItemId,
   onQueryChange,
   onStatusChange,
   onResetFilters,
 }: ItemsProps) {
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const filtered = filterOrderItems(items, { query, status });
   const isFiltered = query.trim().length > 0 || status !== "all";
 
@@ -40,18 +47,37 @@ export function Items({
     { id: "pending", label: "Ожидают", count: summary.pending },
   ];
 
+  function handleClearQuery() {
+    onQueryChange("");
+    searchInputRef.current?.focus();
+  }
+
+  function handleResetClick() {
+    onResetFilters();
+    searchInputRef.current?.focus();
+  }
+
   return (
     <section className="items-section" aria-labelledby="items-heading">
       <div className="items-header">
         <div className="items-header__title-group">
-          <h2 id="items-heading" className="items-header__title">
+          <h2 id="items-heading" className="items-header__title" tabIndex={-1}>
             Состав заявки
           </h2>
           <span
-            className={isFiltered ? "items-header__count" : "sr-only"}
+            key={`${status}-${filtered.length}`}
+            className={
+              isFiltered
+                ? "items-header__count items-header__count--active"
+                : "sr-only"
+            }
+            role="status"
             aria-live="polite"
+            aria-atomic="true"
           >
-            Показано {filtered.length} из {items.length}
+            {filtered.length > 0
+              ? `Показано ${filtered.length} из ${items.length}`
+              : `Показано 0 из ${items.length}`}
           </span>
         </div>
         <p className="items-header__hint">
@@ -67,6 +93,7 @@ export function Items({
             className="search-field__icon"
           />
           <input
+            ref={searchInputRef}
             type="search"
             className="search-field__input"
             aria-label="Поиск по названию, предложению или артикулу"
@@ -79,7 +106,7 @@ export function Items({
               type="button"
               className="search-field__clear"
               aria-label="Очистить поиск"
-              onClick={() => onQueryChange("")}
+              onClick={handleClearQuery}
             >
               <X size={13} aria-hidden="true" />
             </button>
@@ -109,7 +136,7 @@ export function Items({
           <button
             type="button"
             className="btn-secondary btn-reset"
-            onClick={onResetFilters}
+            onClick={handleResetClick}
           >
             <RotateCcw size={13} aria-hidden="true" />
             <span>Сбросить</span>
@@ -118,20 +145,22 @@ export function Items({
       </div>
 
       {filtered.length > 0 ? (
-        <>
+        <div key={status} className="items-results">
           <ItemsTable
             items={filtered}
             summary={summary}
-            totalCount={items.length}
+            stage={stage}
             isFiltered={isFiltered}
+            highlightedItemId={highlightedItemId}
           />
           <ItemsCards
             items={filtered}
             summary={summary}
-            totalCount={items.length}
+            stage={stage}
             isFiltered={isFiltered}
+            highlightedItemId={highlightedItemId}
           />
-        </>
+        </div>
       ) : (
         <div className="empty-state" role="status">
           <p className="empty-state__title">Ничего не найдено</p>
@@ -141,7 +170,7 @@ export function Items({
           <button
             type="button"
             className="btn-secondary"
-            onClick={onResetFilters}
+            onClick={handleResetClick}
           >
             <RotateCcw size={14} aria-hidden="true" />
             <span>Сбросить фильтры</span>

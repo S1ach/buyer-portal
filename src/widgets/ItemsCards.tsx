@@ -4,20 +4,23 @@ import {
   formatMoney,
   type Item,
   type OrderSummary,
+  type StageDefinition,
 } from "../entities/order";
 
 interface ItemsCardsProps {
   readonly items: readonly Item[];
   readonly summary: OrderSummary;
-  readonly totalCount: number;
+  readonly stage: StageDefinition;
   readonly isFiltered: boolean;
+  readonly highlightedItemId: number | null;
 }
 
 export function ItemsCards({
   items,
   summary,
-  totalCount,
+  stage,
   isFiltered,
+  highlightedItemId,
 }: ItemsCardsProps) {
   return (
     <div className="items-cards-wrap">
@@ -29,7 +32,9 @@ export function ItemsCards({
               key={item.id}
               id={`item-card-${item.id}`}
               role="listitem"
-              className={`item-card ${isMatched ? "" : "item-card--pending"}`}
+              className={`item-card ${isMatched ? "" : "item-card--pending"} ${
+                highlightedItemId === item.id ? "item-card--highlighted" : ""
+              }`}
             >
               <div className="item-card__head">
                 <span className="row-index">
@@ -111,13 +116,9 @@ export function ItemsCards({
 
       <div className="items-cards-summary">
         <div className="items-cards-summary__text">
-          <strong>
-            Итого по заявке ({summary.matched} из {totalCount})
-          </strong>
+          <strong>{stage.itemsTotalLabel}</strong>
           <span>
-            {summary.pending > 0
-              ? `Без цены (${summary.pending}) не включено в сумму`
-              : "Все позиции включены"}
+            {stage.itemsTotalNote}
             {isFiltered ? " · без учёта фильтров" : ""}
           </span>
         </div>
