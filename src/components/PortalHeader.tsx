@@ -3,7 +3,7 @@ export function PortalHeader() {
     <header className="portal-header">
       <div className="portal-header__inner">
         <a
-          href="/"
+          href="./"
           className="brand"
           aria-label="Снабжение — Кабинет покупателя"
         >
